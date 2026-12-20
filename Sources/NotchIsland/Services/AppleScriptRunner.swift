@@ -6,6 +6,68 @@ enum AppleScriptRunner {
         case failure(String)
     }
 
+    #if APP_STORE
+    private static let scriptQueue = DispatchQueue(
+        label: "com.joao.NotchIsland.applescript",
+        qos: .utility
+    )
+
+    static func run(
+        _ script: String,
+        arguments: [String] = [],
+        timeoutSeconds: Int = 5
+    ) async -> ScriptResult {
+        await withCheckedContinuation { continuation in
+            let preparedSource = inlineArgumentsIfNeeded(script: script, arguments: arguments)
+            scriptQueue.async {
+                var errorDict: NSDictionary?
+                guard let appleScript = NSAppleScript(source: preparedSource) else {
+                    continuation.resume(returning: .failure("Script AppleScript inválido."))
+                    return
+                }
+
+                let descriptor = appleScript.executeAndReturnError(&errorDict)
+                if let errorDict {
+                    let errorNumber = errorDict[NSAppleScript.errorNumber] as? Int ?? 0
+                    if errorNumber == -1743 {
+                        continuation.resume(
+                            returning: .failure("Permita o controle em Ajustes > Privacidade > Automação.")
+                        )
+                    } else {
+                        let message = (errorDict[NSAppleScript.errorMessage] as? String)?
+                            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "Erro ao executar AppleScript."
+                        continuation.resume(returning: .failure(message))
+                    }
+                    return
+                }
+
+                continuation.resume(returning: .success(descriptor.stringValue ?? ""))
+            }
+        }
+    }
+
+    private static func inlineArgumentsIfNeeded(script: String, arguments: [String]) -> String {
+        guard !arguments.isEmpty else { return script }
+        let escapedItems = arguments.map { item -> String in
+            let escaped = item
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+                .replacingOccurrences(of: "\r\n", with: "\\n")
+                .replacingOccurrences(of: "\n", with: "\\n")
+                .replacingOccurrences(of: "\r", with: "\\n")
+            return "\"\(escaped)\""
+        }
+        let argvDeclaration = "set argv to {\(escapedItems.joined(separator: ", "))}\n"
+        var body = script
+        if let startRange = body.range(of: "on run argv") {
+            body.removeSubrange(startRange)
+        }
+        if let endRange = body.range(of: "end run", options: .backwards) {
+            body.removeSubrange(endRange)
+        }
+        return argvDeclaration + body
+    }
+    #else
     static func run(
         _ script: String,
         arguments: [String] = [],
@@ -88,4 +150,5 @@ enum AppleScriptRunner {
             }
         }
     }
+    #endif
 }

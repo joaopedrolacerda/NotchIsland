@@ -463,70 +463,11 @@ final class MediaController {
     }
 
     private static func runOsascript(_ script: String) async -> ScriptResult {
-        await withCheckedContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-            process.arguments = ["-e", script]
-
-            let stdoutPipe = Pipe()
-            let stderrPipe = Pipe()
-            process.standardOutput = stdoutPipe
-            process.standardError = stderrPipe
-
-            final class ResumeOnce: @unchecked Sendable {
-                private let lock = NSLock()
-                private var resumed = false
-                private let continuation: CheckedContinuation<ScriptResult, Never>
-
-                init(continuation: CheckedContinuation<ScriptResult, Never>) {
-                    self.continuation = continuation
-                }
-
-                func resume(with result: ScriptResult) {
-                    lock.lock()
-                    guard !resumed else {
-                        lock.unlock()
-                        return
-                    }
-                    resumed = true
-                    lock.unlock()
-                    continuation.resume(returning: result)
-                }
-            }
-
-            let once = ResumeOnce(continuation: continuation)
-
-            process.terminationHandler = { finishedProcess in
-                let outData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
-                let errData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
-
-                if finishedProcess.terminationStatus == 0 {
-                    let output = String(data: outData, encoding: .utf8) ?? ""
-                    once.resume(with: .success(output))
-                    return
-                }
-
-                let errText = String(data: errData, encoding: .utf8) ?? ""
-                if errText.contains("-1743") {
-                    once.resume(with: .failure("Permita o controle de mídia em Ajustes > Privacidade > Automação."))
-                } else {
-                    once.resume(with: .failure("Erro ao comunicar com o player de mídia."))
-                }
-            }
-
-            do {
-                try process.run()
-            } catch {
-                once.resume(with: .failure("Não foi possível executar osascript."))
-                return
-            }
-
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + .seconds(3)) {
-                if process.isRunning {
-                    process.terminate()
-                }
-                once.resume(with: .failure("Tempo esgotado ao consultar player de mídia."))
-            }
+        switch await AppleScriptRunner.run(script, timeoutSeconds: 3) {
+        case .success(let output):
+            return .success(output)
+        case .failure(let message):
+            return .failure(message)
         }
     }
 }

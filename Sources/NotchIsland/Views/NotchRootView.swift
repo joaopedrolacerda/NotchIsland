@@ -30,21 +30,42 @@ struct NotchRootView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
-                currentShape
-                    .fill(Color.black)
-                    .overlay(
-                        currentShape
-                            .stroke(
-                                Color.white.opacity(viewModel.isExpanded ? 0.12 : 0.04),
-                                lineWidth: 1
+                if viewModel.isExpanded {
+                    let theme = viewModel.selectedTheme
+                    currentShape
+                        .fill(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .black, location: 0.0),
+                                    .init(color: .black, location: 0.16),
+                                    .init(color: Color(hex: theme.surfaceTopHex), location: 0.32),
+                                    .init(color: Color(hex: theme.surfaceBottomHex), location: 1.0)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
                             )
-                    )
-                    .shadow(
-                        color: Color.black.opacity(viewModel.isExpanded ? 0.52 : 0.0),
-                        radius: viewModel.isExpanded ? 18 : 0,
-                        x: 0,
-                        y: viewModel.isExpanded ? 10 : 0
-                    )
+                        )
+                        .overlay(
+                            currentShape
+                                .stroke(
+                                    Color(hex: theme.borderHex).opacity(theme.borderOpacity),
+                                    lineWidth: 1
+                                )
+                        )
+                        .shadow(
+                            color: Color.black.opacity(0.55),
+                            radius: 18,
+                            x: 0,
+                            y: 10
+                        )
+                } else {
+                    currentShape
+                        .fill(Color.black)
+                        .overlay(
+                            currentShape
+                                .stroke(Color.white.opacity(0.04), lineWidth: 1)
+                        )
+                }
 
                 Group {
                     if viewModel.isExpanded {

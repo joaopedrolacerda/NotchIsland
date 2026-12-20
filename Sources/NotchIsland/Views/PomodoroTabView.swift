@@ -3,9 +3,12 @@ import SwiftUI
 
 struct PomodoroTabView: View {
     let pomodoro: PomodoroController
+    var theme: NotchTheme = .obsidian
 
     private var accent: Color {
-        pomodoro.snapshot.phase == .focus ? .orange : .mint
+        pomodoro.snapshot.phase == .focus
+            ? Color(hex: theme.accentHex)
+            : Color(hex: theme.secondaryAccentHex)
     }
 
     var body: some View {
@@ -49,7 +52,11 @@ struct PomodoroTabView: View {
                                 .padding(.vertical, 5)
                                 .background(
                                     Capsule()
-                                        .fill(snap.phase == phase ? (phase == .focus ? Color.orange : Color.mint) : Color.white.opacity(0.1))
+                                        .fill(
+                                            snap.phase == phase
+                                                ? (phase == .focus ? Color(hex: theme.accentHex) : Color(hex: theme.secondaryAccentHex))
+                                                : Color.white.opacity(0.1)
+                                        )
                                 )
                         }
                         .buttonStyle(.plain)
@@ -91,7 +98,7 @@ struct PomodoroTabView: View {
                                     && snap.completedFocusSessions % PomodoroEngine.sessionsBeforeLongBreak == 0
                                     && snap.phase == .longBreak)
                             Circle()
-                                .fill(filled ? Color.orange : Color.white.opacity(0.18))
+                                .fill(filled ? Color(hex: theme.accentHex) : Color.white.opacity(0.18))
                                 .frame(width: 7, height: 7)
                         }
                     }
@@ -146,10 +153,10 @@ struct PomodoroTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(Color(hex: theme.cardFillHex).opacity(theme.cardFillOpacity))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                        .stroke(Color(hex: theme.borderHex).opacity(theme.borderOpacity * 0.7), lineWidth: 1)
                 )
         )
     }

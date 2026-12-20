@@ -13,13 +13,17 @@ final class LaunchAtLoginController {
     private(set) var lastError: String?
 
     private let service = SMAppService.mainApp
+    #if !APP_STORE
     private let launchAgentURL: URL
+    #endif
 
     init() {
+        #if !APP_STORE
         let agentsDir = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents", isDirectory: true)
         self.launchAgentURL = agentsDir
             .appendingPathComponent("\(LaunchAgentPlistBuilder.defaultLabel).plist")
+        #endif
         refreshStatus()
     }
 
@@ -31,6 +35,7 @@ final class LaunchAtLoginController {
             return
         }
 
+        #if !APP_STORE
         // If using LaunchAgent fallback and the .app moved (e.g. build/ -> /Applications/), update the path.
         if FileManager.default.fileExists(atPath: launchAgentURL.path),
            let currentPath = currentAppBundlePath(),
@@ -38,6 +43,7 @@ final class LaunchAtLoginController {
             writeLaunchAgent(appBundlePath: currentPath)
             refreshStatus()
         }
+        #endif
     }
 
     func toggle() {
@@ -51,7 +57,9 @@ final class LaunchAtLoginController {
                 try service.register()
                 let status = service.status
                 if status == .enabled || status == .requiresApproval {
+                    #if !APP_STORE
                     removeLaunchAgentIfPresent()
+                    #endif
                     refreshStatus()
                     return
                 }
@@ -59,21 +67,29 @@ final class LaunchAtLoginController {
                 lastError = error.localizedDescription
             }
 
+            #if !APP_STORE
             if let bundlePath = currentAppBundlePath() {
                 if writeLaunchAgent(appBundlePath: bundlePath) {
                     lastError = nil
                 }
             }
+            #endif
         } else {
             try? service.unregister()
+            #if !APP_STORE
             removeLaunchAgentIfPresent()
+            #endif
         }
         refreshStatus()
     }
 
     func refreshStatus() {
         let status = service.status
+        #if APP_STORE
+        let agentExists = false
+        #else
         let agentExists = FileManager.default.fileExists(atPath: launchAgentURL.path)
+        #endif
         requiresSystemApproval = (status == .requiresApproval)
         isEnabled = (status == .enabled || status == .requiresApproval || agentExists)
     }
@@ -82,6 +98,7 @@ final class LaunchAtLoginController {
         SMAppService.openSystemSettingsLoginItems()
     }
 
+    #if !APP_STORE
     private func currentAppBundlePath() -> String? {
         let url = Bundle.main.bundleURL
         guard url.pathExtension == "app" else { return nil }
@@ -122,4 +139,5 @@ final class LaunchAtLoginController {
         }
         return args[2] == appBundlePath
     }
+    #endif
 }

@@ -8,7 +8,7 @@ struct OverviewTabView: View {
     var body: some View {
         HStack(spacing: 10) {
             // Left Bento column (~56%): Media Player
-            MediaPlayerView(media: viewModel.media)
+            MediaPlayerView(media: viewModel.media, theme: viewModel.selectedTheme)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .layoutPriority(1)
 
@@ -23,7 +23,8 @@ struct OverviewTabView: View {
 
     private var pomodoroMiniCard: some View {
         let snap = viewModel.pomodoro.snapshot
-        let accent: Color = snap.phase == .focus ? .orange : .mint
+        let theme = viewModel.selectedTheme
+        let accent = snap.phase == .focus ? Color(hex: theme.accentHex) : Color(hex: theme.secondaryAccentHex)
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -84,16 +85,17 @@ struct OverviewTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(Color(hex: theme.cardFillHex).opacity(theme.cardFillOpacity))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                        .stroke(Color(hex: theme.borderHex).opacity(theme.borderOpacity * 0.7), lineWidth: 1)
                 )
         )
     }
 
     private var nextEventMiniCard: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        let theme = viewModel.selectedTheme
+        return VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("PRÓXIMO")
                     .font(.system(size: 9, weight: .bold))
@@ -180,10 +182,10 @@ struct OverviewTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(Color(hex: theme.cardFillHex).opacity(theme.cardFillOpacity))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                        .stroke(Color(hex: theme.borderHex).opacity(theme.borderOpacity * 0.7), lineWidth: 1)
                 )
         )
     }

@@ -13,6 +13,14 @@ struct ExpandedNotchView: View {
             headerBar
                 .frame(height: headerHeight)
 
+            if viewModel.isThemePickerVisible {
+                themePickerStrip
+                    .padding(.horizontal, 14)
+                    .padding(.top, 2)
+                    .padding(.bottom, 4)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
             if let message = viewModel.bannerMessage {
                 HStack(spacing: 6) {
                     Image(systemName: "bell.badge.fill")
@@ -38,9 +46,9 @@ struct ExpandedNotchView: View {
                 case .overview:
                     OverviewTabView(viewModel: viewModel)
                 case .pomodoro:
-                    PomodoroTabView(pomodoro: viewModel.pomodoro)
+                    PomodoroTabView(pomodoro: viewModel.pomodoro, theme: viewModel.selectedTheme)
                 case .calendar:
-                    CalendarTabView(calendar: viewModel.calendar)
+                    CalendarTabView(calendar: viewModel.calendar, theme: viewModel.selectedTheme)
                 case .notes:
                     NotesTabView(viewModel: viewModel)
                 case .stickies:
@@ -84,7 +92,14 @@ struct ExpandedNotchView: View {
                         .frame(width: isSelected ? nil : 24, height: 22)
                         .background(
                             Capsule()
-                                .fill(isSelected ? Color.white.opacity(0.18) : Color.clear)
+                                .fill(isSelected ? Color(hex: viewModel.selectedTheme.accentHex).opacity(0.24) : Color.clear)
+                                .overlay(
+                                    Capsule()
+                                        .stroke(
+                                            isSelected ? Color(hex: viewModel.selectedTheme.accentHex).opacity(0.45) : Color.clear,
+                                            lineWidth: 0.8
+                                        )
+                                )
                         )
                     }
                     .buttonStyle(.plain)
@@ -98,17 +113,51 @@ struct ExpandedNotchView: View {
             Color.clear
                 .frame(width: min(viewModel.metrics.notchWidth, 185), height: headerHeight)
 
-            // Right flank: Pin and collapse controls
+            // Right flank: Theme, Pin and collapse controls
             HStack(spacing: 6) {
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                        viewModel.isThemePickerVisible.toggle()
+                    }
+                } label: {
+                    Image(systemName: "paintpalette.fill")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(
+                            viewModel.isThemePickerVisible
+                                ? Color(hex: viewModel.selectedTheme.accentHex)
+                                : .white.opacity(0.65)
+                        )
+                        .frame(width: 24, height: 24)
+                        .background(
+                            Circle()
+                                .fill(
+                                    viewModel.isThemePickerVisible
+                                        ? Color(hex: viewModel.selectedTheme.accentHex).opacity(0.2)
+                                        : Color.white.opacity(0.08)
+                                )
+                        )
+                }
+                .buttonStyle(.plain)
+                .help("Escolher tema")
+
                 Button {
                     viewModel.togglePin()
                 } label: {
                     Image(systemName: viewModel.isPinned ? "pin.fill" : "pin")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(viewModel.isPinned ? Color.orange : .white.opacity(0.65))
+                        .foregroundStyle(
+                            viewModel.isPinned
+                                ? Color(hex: viewModel.selectedTheme.accentHex)
+                                : .white.opacity(0.65)
+                        )
                         .frame(width: 24, height: 24)
                         .background(
-                            Circle().fill(viewModel.isPinned ? Color.orange.opacity(0.18) : Color.white.opacity(0.08))
+                            Circle()
+                                .fill(
+                                    viewModel.isPinned
+                                        ? Color(hex: viewModel.selectedTheme.accentHex).opacity(0.18)
+                                        : Color.white.opacity(0.08)
+                                )
                         )
                 }
                 .buttonStyle(.plain)
@@ -130,5 +179,49 @@ struct ExpandedNotchView: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.trailing, 12)
         }
+    }
+
+    private var themePickerStrip: some View {
+        HStack(spacing: 6) {
+            ForEach(NotchTheme.allCases) { theme in
+                let active = viewModel.selectedTheme == theme
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        viewModel.selectedTheme = theme
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(Color(hex: theme.previewHex))
+                            .frame(width: 8, height: 8)
+                        Text(theme.displayName)
+                            .font(.system(size: 10, weight: active ? .semibold : .medium))
+                            .foregroundStyle(active ? .white : .white.opacity(0.65))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        Capsule()
+                            .fill(active ? Color(hex: theme.accentHex).opacity(0.24) : Color.white.opacity(0.06))
+                            .overlay(
+                                Capsule()
+                                    .stroke(
+                                        active ? Color(hex: theme.accentHex).opacity(0.6) : Color.white.opacity(0.08),
+                                        lineWidth: 0.8
+                                    )
+                            )
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.black.opacity(0.32))
+        )
     }
 }

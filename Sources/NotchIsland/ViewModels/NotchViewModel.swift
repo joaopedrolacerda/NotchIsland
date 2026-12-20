@@ -46,10 +46,18 @@ enum NotchTab: String, CaseIterable, Identifiable {
 @MainActor
 @Observable
 final class NotchViewModel {
+    private static let themeDefaultsKey = "NotchIsland.selectedTheme"
+
     var isExpanded: Bool = false
     var isPinned: Bool = false
     var isEditingText: Bool = false
+    var isThemePickerVisible: Bool = false
     var selectedTab: NotchTab = .overview
+    var selectedTheme: NotchTheme {
+        didSet {
+            UserDefaults.standard.set(selectedTheme.rawValue, forKey: Self.themeDefaultsKey)
+        }
+    }
     var metrics: NotchScreenMetrics = NotchScreenMetrics(
         screenFrame: CGRect(x: 0, y: 0, width: 1440, height: 900),
         notchWidth: 190,
@@ -86,6 +94,9 @@ final class NotchViewModel {
     }
 
     init() {
+        self.selectedTheme = NotchTheme.fromStorageKey(
+            UserDefaults.standard.string(forKey: Self.themeDefaultsKey)
+        )
         pomodoro.onPhaseCompleted = { [weak self] completedPhase in
             guard let self else { return }
             self.selectedTab = .pomodoro
@@ -132,6 +143,7 @@ final class NotchViewModel {
         peekTask?.cancel()
         bannerMessage = nil
         isEditingText = false
+        isThemePickerVisible = false
         withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
             isExpanded = false
         }

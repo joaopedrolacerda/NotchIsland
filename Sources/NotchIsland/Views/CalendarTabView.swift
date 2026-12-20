@@ -4,14 +4,15 @@ import SwiftUI
 
 struct CalendarTabView: View {
     let calendar: CalendarController
+    var theme: NotchTheme = .obsidian
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(Color(hex: theme.cardFillHex).opacity(theme.cardFillOpacity))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                        .stroke(Color(hex: theme.borderHex).opacity(theme.borderOpacity * 0.7), lineWidth: 1)
                 )
 
             switch calendar.authorizationState {

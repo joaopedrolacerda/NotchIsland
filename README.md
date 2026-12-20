@@ -17,7 +17,8 @@ Abra o arquivo `.dmg` e arraste **NotchIsland.app** para a pasta **Aplicativos**
 - **Próximos eventos do Calendário (EventKit):** lista compromissos de hoje e amanhã com cor do calendário, tempo relativo e botão **Entrar** de 1 clique para links de Google Meet, Zoom, Teams, Webex e FaceTime.
 - **Notas Rápidas (Apple Notes):** rascunho persistente direto na ilha do notch com atalho `⌘↵` para salvar na pasta *Notas Rápidas* / *Quick Notes* (ou pasta padrão do app Notas), lista de notas recentes, botão `+` para anexar o rascunho a uma nota existente e clique para abrir no Notas.
 - **Post-its / Lembretes:** mural colorido dentro da ilha (5 cores, fixar no topo, concluir, limpar concluídos) salvo em `~/Library/Application Support/NotchIsland/stickies.json`, com opção de **fixar na tela** como post-it flutuante arrastável e editável.
-- **Ícone na barra de menus:** expandir/recolher, fixar aberta, abrir *Nova Nota Rápida* ou *Novo Post-it*, controlar o Pomodoro, escolher tela e ativar/desativar **Abrir ao iniciar o Mac** (habilitado por padrão na primeira execução).
+- **Ícone na barra de menus:** expandir/recolher, fixar aberta, abrir *Nova Nota Rápida* ou *Novo Post-it*, controlar o Pomodoro, escolher tela, **trocar tema** e ativar/desativar **Abrir ao iniciar o Mac** (habilitado por padrão na primeira execução).
+- **Temas:** 5 temas escuros com troca ao vivo direto na ilha (botão paleta) ou pela barra de menus — *Obsidiana*, *Meia-Noite*, *Aurora*, *Pôr do Sol* e *Grafite*.
 
 ## Requisitos
 
@@ -52,6 +53,10 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 # Abrir o aplicativo
 open build/NotchIsland.app
 ```
+
+## Publicação na Mac App Store
+
+A build adaptada para **App Sandbox** (`.pkg` assinado com `Apple Distribution`) pode ser gerada com `./scripts/build-appstore.sh`. Veja o checklist completo em [docs/APP_STORE.md](docs/APP_STORE.md).
 
 ## Permissões do macOS (primeiro uso)
 

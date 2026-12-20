@@ -1,4 +1,5 @@
 import AppKit
+import NotchIslandCore
 
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
@@ -67,6 +68,18 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.addItem(pomodoroReset)
 
         menu.addItem(.separator())
+
+        let themeMenuItem = NSMenuItem(title: "Tema", action: nil, keyEquivalent: "")
+        let themeSubmenu = NSMenu()
+        for theme in NotchTheme.allCases {
+            let item = NSMenuItem(title: theme.displayName, action: #selector(selectTheme(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = theme.rawValue
+            item.state = (viewModel.selectedTheme == theme) ? .on : .off
+            themeSubmenu.addItem(item)
+        }
+        themeMenuItem.submenu = themeSubmenu
+        menu.addItem(themeMenuItem)
 
         let screens = windowController.availableScreens()
         if !screens.isEmpty {
@@ -139,6 +152,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func resetPomodoro() {
         viewModel.pomodoro.reset()
+    }
+
+    @objc private func selectTheme(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let theme = NotchTheme(rawValue: raw) else {
+            return
+        }
+        viewModel.selectedTheme = theme
     }
 
     @objc private func selectScreen(_ sender: NSMenuItem) {

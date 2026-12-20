@@ -153,10 +153,14 @@ struct NotesTabView: View {
         .padding(10)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(Color(hex: viewModel.selectedTheme.cardFillHex).opacity(viewModel.selectedTheme.cardFillOpacity))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                        .stroke(
+                            Color(hex: viewModel.selectedTheme.borderHex)
+                                .opacity(viewModel.selectedTheme.borderOpacity * 0.7),
+                            lineWidth: 1
+                        )
                 )
         )
     }
@@ -242,10 +246,14 @@ struct NotesTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(Color(hex: viewModel.selectedTheme.cardFillHex).opacity(viewModel.selectedTheme.cardFillOpacity))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                        .stroke(
+                            Color(hex: viewModel.selectedTheme.borderHex)
+                                .opacity(viewModel.selectedTheme.borderOpacity * 0.7),
+                            lineWidth: 1
+                        )
                 )
         )
     }

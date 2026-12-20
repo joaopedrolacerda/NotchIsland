@@ -38,26 +38,44 @@ echo "==> Identidade de assinatura: $SIGN_MODE"
 CODESIGN_IDENTITY="$SIGN_IDENTITY" "$ROOT_DIR/scripts/build-app.sh" "$CONFIG"
 
 APP_BUNDLE="$ROOT_DIR/build/NotchIsland.app"
+ICON_ICNS="$ROOT_DIR/Resources/AppIcon.icns"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT_DIR/Resources/Info.plist")"
 DMG_PATH="$ROOT_DIR/build/NotchIsland-${VERSION}.dmg"
+TEMP_RW_DMG="$ROOT_DIR/build/NotchIsland-${VERSION}-rw.dmg"
 STAGING_DIR="$ROOT_DIR/build/dmg-staging"
 
 echo "==> Preparando staging do DMG..."
-rm -rf "$STAGING_DIR" "$DMG_PATH"
+rm -rf "$STAGING_DIR" "$DMG_PATH" "$TEMP_RW_DMG"
 mkdir -p "$STAGING_DIR"
 cp -R "$APP_BUNDLE" "$STAGING_DIR/NotchIsland.app"
 ln -s /Applications "$STAGING_DIR/Applications"
 
-echo "==> Criando DMG comprimido em $DMG_PATH..."
+if [[ -f "$ICON_ICNS" ]]; then
+    cp "$ICON_ICNS" "$STAGING_DIR/.VolumeIcon.icns"
+fi
+
+echo "==> Criando imagem temporária gravável..."
 hdiutil create \
     -volname "NotchIsland" \
     -srcfolder "$STAGING_DIR" \
     -ov \
-    -format UDZO \
-    -imagekey zlib-level=9 \
-    "$DMG_PATH"
+    -format UDRW \
+    "$TEMP_RW_DMG"
 
-rm -rf "$STAGING_DIR"
+if [[ -f "$ICON_ICNS" ]]; then
+    echo "==> Aplicando ícone de volume (.VolumeIcon.icns)..."
+    MOUNT_OUTPUT="$(hdiutil attach -readwrite -noverify -noautoopen "$TEMP_RW_DMG")"
+    MOUNT_POINT="$(echo "$MOUNT_OUTPUT" | awk 'BEGIN{FS="\t"} /\/Volumes\// {print $NF}' | tail -n 1)"
+    if [[ -n "$MOUNT_POINT" ]]; then
+        SetFile -a C "$MOUNT_POINT" || true
+        sync
+        hdiutil detach "$MOUNT_POINT" || hdiutil detach -force "$MOUNT_POINT"
+    fi
+fi
+
+echo "==> Convertendo para DMG comprimido (UDZO) em $DMG_PATH..."
+hdiutil convert "$TEMP_RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG_PATH"
+rm -rf "$STAGING_DIR" "$TEMP_RW_DMG"
 
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
     echo "==> Assinando DMG (ad-hoc)..."

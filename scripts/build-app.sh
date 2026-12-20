@@ -41,6 +41,9 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN_PATH" "$MACOS_DIR/NotchIsland"
 chmod +x "$MACOS_DIR/NotchIsland"
 cp "$ROOT_DIR/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
+if [[ -f "$ROOT_DIR/Resources/AppIcon.icns" ]]; then
+    cp "$ROOT_DIR/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
+fi
 
 SIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
 ENTITLEMENTS_PATH="$ROOT_DIR/Resources/NotchIsland.entitlements"
