@@ -15,21 +15,48 @@ fi
 resolve_cert() {
     local requested="$1"
     local pattern="$2"
+    local policy="${3:-}"
     if [[ "$requested" == "auto" ]]; then
-        security find-identity -v -p codesigning 2>/dev/null \
-            | sed -n "s/.*\"\\(${pattern}[^\"]*\\)\".*/\\1/p" \
-            | head -n 1 || true
+        if [[ -n "$policy" ]]; then
+            security find-identity -v -p "$policy" 2>/dev/null \
+                | sed -n "s/.*\"\\(${pattern}[^\"]*\\)\".*/\\1/p" \
+                | head -n 1 || true
+        else
+            security find-identity -v 2>/dev/null \
+                | sed -n "s/.*\"\\(${pattern}[^\"]*\\)\".*/\\1/p" \
+                | head -n 1 || true
+        fi
     else
         echo "$requested"
     fi
 }
 
-APP_IDENTITY="$(resolve_cert "${APP_SIGN_IDENTITY:-auto}" "Apple Distribution:")"
+find_provisioning_profile() {
+    local bundle_id="$1"
+    local candidate=""
+    for dir in \
+        "$HOME/Downloads" \
+        "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
+        "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+        [[ -d "$dir" ]] || continue
+        for file in "$dir"/*.provisionprofile; do
+            [[ -f "$file" ]] || continue
+            if grep -q "$bundle_id" "$file" 2>/dev/null; then
+                candidate="$file"
+                break 2
+            fi
+        done
+    done
+    echo "$candidate"
+}
+
+APP_IDENTITY="$(resolve_cert "${APP_SIGN_IDENTITY:-auto}" "Apple Distribution:" "codesigning")"
 if [[ -z "$APP_IDENTITY" ]]; then
     APP_IDENTITY="-"
     echo "Aviso: nenhum certificado 'Apple Distribution:' encontrado — assinando ad-hoc para validação local."
 fi
 
+# Note: do NOT pass '-p codesigning' here because it filters out Mac Installer Distribution certificates.
 INSTALLER_IDENTITY="$(resolve_cert "${INSTALLER_SIGN_IDENTITY:-auto}" "3rd Party Mac Developer Installer:")"
 
 echo "==> Compilando NotchIsland (release | APP_STORE)..."
@@ -57,14 +84,36 @@ if [[ -f "$ROOT_DIR/Resources/AppIcon.icns" ]]; then
     cp "$ROOT_DIR/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
 fi
 
-if [[ -n "${PROVISIONING_PROFILE:-}" ]]; then
-    if [[ ! -f "$PROVISIONING_PROFILE" ]]; then
-        echo "Perfil de provisionamento não encontrado: $PROVISIONING_PROFILE" >&2
+if [[ -d "$ROOT_DIR/Resources/Assets.xcassets" ]]; then
+    echo "==> Compilando Asset Catalog (Assets.car)..."
+    xcrun actool \
+        --compile "$RESOURCES_DIR" \
+        --platform macosx \
+        --minimum-deployment-target 14.0 \
+        --app-icon AppIcon \
+        --output-partial-info-plist /tmp/notchisland-assetcatalog-info.plist \
+        "$ROOT_DIR/Resources/Assets.xcassets"
+fi
+
+BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$ROOT_DIR/Resources/Info.plist")"
+PROFILE_PATH="${PROVISIONING_PROFILE:-}"
+if [[ -z "$PROFILE_PATH" ]]; then
+    PROFILE_PATH="$(find_provisioning_profile "$BUNDLE_ID")"
+fi
+
+if [[ -n "$PROFILE_PATH" ]]; then
+    if [[ ! -f "$PROFILE_PATH" ]]; then
+        echo "Perfil de provisionamento não encontrado: $PROFILE_PATH" >&2
         exit 1
     fi
-    cp "$PROVISIONING_PROFILE" "$CONTENTS_DIR/embedded.provisionprofile"
-    echo "==> Provisioning profile embutido: $PROVISIONING_PROFILE"
+    cp "$PROFILE_PATH" "$CONTENTS_DIR/embedded.provisionprofile"
+    echo "==> Provisioning profile embutido: $PROFILE_PATH"
+else
+    echo "Aviso: nenhum .provisionprofile encontrado para '$BUNDLE_ID' — o App Store Connect exige embedded.provisionprofile (erro 90889)."
 fi
+
+echo "==> Removendo atributos estendidos (com.apple.quarantine)..."
+xattr -cr "$APP_BUNDLE"
 
 plutil -lint "$CONTENTS_DIR/Info.plist"
 plutil -lint "$ENTITLEMENTS_PATH"
@@ -92,6 +141,8 @@ if [[ -n "$INSTALLER_IDENTITY" ]]; then
         --component "$APP_BUNDLE" /Applications \
         --sign "$INSTALLER_IDENTITY" \
         "$PKG_PATH"
+    echo "==> Verificando assinatura do instalador (.pkg)..."
+    pkgutil --check-signature "$PKG_PATH"
 else
     echo "Aviso: certificado '3rd Party Mac Developer Installer:' não encontrado."
     echo "Gerando .pkg sem assinatura de instalador (para envio real à App Store, crie esse certificado no portal da Apple)."

@@ -63,6 +63,10 @@ A build adaptada para **App Sandbox** (`.pkg` assinado com `Apple Distribution`)
 - **Calendários:** clique em *Permitir acesso ao Calendário* dentro da ilha para autorizar a leitura local dos seus eventos via EventKit.
 - **Automação (Spotify / Apple Music / Notas):** ao controlar a reprodução ou sincronizar/salvar notas pela primeira vez, o macOS pedirá permissão em **Ajustes do Sistema → Privacidade e Segurança → Automação**.
 
+## Privacidade
+
+O NotchIsland roda 100% localmente e não coleta dados. Consulte a [Política de Privacidade](PRIVACY.md).
+
 ## Licença
 
 Distribuído sob a licença [MIT](LICENSE).
