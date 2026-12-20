@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>pt-BR</string>
+    <key>CFBundleDisplayName</key>
+    <string>NotchIsland</string>
+    <key>CFBundleExecutable</key>
+    <string>NotchIsland</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.joao.NotchIsland</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>NotchIsland</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>O NotchIsland exibe seus próximos compromissos diretamente na ilha do notch.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>O NotchIsland exibe seus próximos compromissos diretamente na ilha do notch.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>O NotchIsland controla a reprodução do Spotify e do Apple Music e integra com o app Notas pela ilha do notch.</string>
+</dict>
+</plist>
